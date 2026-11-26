@@ -1,0 +1,31 @@
+#mc_addons_product_data .mc-addons-admin { padding: 12px; }
+.mc-addons-admin__header { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:12px; }
+.mc-addons-admin__intro { margin:0; color:#555; }
+.mc-addons-empty { padding:16px; border:1px dashed #ccd0d4; background:#fff; color:#666; }
+.mc-addon-group { border:1px solid #dcdcde; background:#fff; margin-bottom:12px; border-radius:4px; }
+.mc-addon-group__head { display:flex; justify-content:space-between; align-items:center; padding:10px 12px; border-bottom:1px solid #eee; background:#f6f7f7; }
+.mc-addon-group__toggle { background:none; border:0; padding:0; cursor:pointer; display:flex; align-items:center; gap:8px; font-size:13px; }
+.mc-addon-group__actions { display:flex; gap:10px; align-items:center; }
+.mc-addon-group__body { padding:12px; }
+.mc-addon-group.is-collapsed .mc-addon-group__body { display:none; }
+.mc-addon-group__fields { display:grid; grid-template-columns: minmax(180px,1fr) minmax(180px,1fr) auto; gap:12px; align-items:end; margin-bottom:12px; }
+.mc-addon-group__fields .form-field { margin:0; padding:0; }
+.mc-addon-group__fields .form-field label { display:block; margin-bottom:4px; font-weight:600; }
+.mc-addon-group__fields .form-field input[type="text"],
+.mc-addon-group__fields .form-field select { width:100%; max-width:100%; }
+.mc-addon-required-field label { font-weight:600; display:flex; gap:6px; align-items:center; margin-top:22px; }
+.mc-addon-options { border:1px solid #e5e5e5; border-radius:4px; overflow:hidden; }
+.mc-addon-options__head, .mc-addon-option { display:grid; grid-template-columns: minmax(140px,1.2fr) minmax(100px,.7fr) minmax(100px,.7fr) minmax(160px,1.3fr) 80px; gap:8px; align-items:center; }
+.mc-addon-options__head { padding:8px; background:#fafafa; font-weight:600; font-size:12px; color:#444; border-bottom:1px solid #e5e5e5; }
+.mc-addon-options__list { padding:8px; display:flex; flex-direction:column; gap:8px; }
+.mc-addon-option__cell input, .mc-addon-option__cell select { width:100%; }
+.mc-addon-option__cell--actions { text-align:right; }
+.mc-add-option { margin:0 8px 8px; }
+.mc-addon-group-placeholder { border:1px dashed #b4b9be; background:#f0f6fc; height:72px; margin-bottom:12px; }
+@media (max-width: 1100px) {
+  .mc-addon-group__fields { grid-template-columns: 1fr; }
+  .mc-addon-required-field label { margin-top:0; }
+  .mc-addon-options__head { display:none; }
+  .mc-addon-option { grid-template-columns: 1fr; border:1px solid #eee; padding:8px; border-radius:4px; }
+  .mc-addon-option__cell--actions { text-align:left; }
+}
