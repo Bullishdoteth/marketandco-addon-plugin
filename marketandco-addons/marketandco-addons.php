@@ -1,7 +1,7 @@
 <?php
 /**
  * Plugin Name: Market & Co. Addons
- * Plugin URI: https://marketandco.example.com
+ * Plugin URI: https://marketandco.ng/custom-solutions/marketandco-addons
  * Description: Production-ready WooCommerce product addons for Market & Co.
  * Version: 1.0.0
  * Author: Market & Co.
