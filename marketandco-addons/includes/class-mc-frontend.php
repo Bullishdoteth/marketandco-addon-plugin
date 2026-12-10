@@ -105,14 +105,7 @@ final class MC_Addons_Frontend
     private static function get_display_base_price(WC_Product $product): float
     {
         if ($product->is_type('variable')) {
-            $price = $product->get_price('edit');
-            if ($price === '') {
-                $prices = $product->get_variation_prices(true);
-                if (!empty($prices['price'])) {
-                    $price = (string) min(array_map('floatval', $prices['price']));
-                }
-            }
-            return is_numeric($price) ? (float) $price : 0.0;
+            return 0.0;
         }
 
         $price = $product->get_price('edit');
