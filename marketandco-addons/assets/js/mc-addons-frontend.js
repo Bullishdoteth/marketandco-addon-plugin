@@ -248,6 +248,10 @@
       var input = label.querySelector('input.mc-addon-input[type="radio"]');
       if (input) return input;
     }
+    var option = el.closest('.mc-addon-option--radio');
+    if (option) {
+      return option.querySelector('input.mc-addon-input[type="radio"]');
+    }
     return null;
   }
 
@@ -304,6 +308,10 @@
       var radio = resolveRadioInput(e);
       if (!radio || radio.disabled || radio.type !== 'radio') return;
 
+      var target = e.target;
+      var inLabel = !!(target && target.closest && target.closest('label.mc-addon-option__label'));
+      var isInput = !!(target && target.matches && target.matches('input.mc-addon-input[type="radio"]'));
+
       if (radio.__mcIgnoreNextLabelClick) {
         radio.__mcIgnoreNextLabelClick = false;
         e.preventDefault();
@@ -312,6 +320,12 @@
         if (radio.checked) radio.checked = false;
         return;
       }
+
+      var now = Date.now();
+      if (radio.__mcLastHandledTs && (now - radio.__mcLastHandledTs) < 150) {
+        return;
+      }
+      radio.__mcLastHandledTs = now;
 
       var wasChecked = radio.__mcWasChecked === true;
 
@@ -337,6 +351,13 @@
 
       clearGroupRadioStates(radio);
       radio.__mcWasChecked = true;
+
+      // Clicks on the option description/row (outside the label) won't natively select the radio.
+      if (!isInput && !inLabel) {
+        e.preventDefault();
+        radio.checked = true;
+        radio.dispatchEvent(new Event('change', { bubbles: true }));
+      }
     }, true);
 
     // Variable product support

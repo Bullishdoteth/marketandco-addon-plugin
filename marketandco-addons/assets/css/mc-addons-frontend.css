@@ -12,6 +12,7 @@
 .mc-addon-option__text { display: flex; gap: 8px; flex-wrap: wrap; align-items: baseline; }
 .mc-addon-option__price { color: #4b5563; font-size: .95em; }
 .mc-addon-option__description { display:block; margin-left: 28px; color:#6b7280; font-size:.9em; }
+.mc-addon-option--radio { cursor: pointer; }
 .mc-addon-select { width: 100%; max-width: 420px; }
 .mc-addon-group__error { min-height: 1.2em; margin: 6px 0 0; color: #b91c1c; font-size: .9em; }
 .mc-addon-group.has-error { padding: 10px; border: 1px solid #fecaca; background: #fff7f7; border-radius: 6px; }
