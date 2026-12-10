@@ -16,6 +16,7 @@
 .mc-addon-group__error { min-height: 1.2em; margin: 6px 0 0; color: #b91c1c; font-size: .9em; }
 .mc-addon-group.has-error { padding: 10px; border: 1px solid #fecaca; background: #fff7f7; border-radius: 6px; }
 .mc-addons__total { display:flex; gap:8px; align-items:baseline; font-weight:700; border-top:1px solid #eee; padding-top:12px; }
+.mc-addons__total[hidden] { display: none; }
 .mc-addons__total-price { font-size: 1.1em; }
 @media (max-width: 640px) {
   .mc-addons { padding: 12px; }

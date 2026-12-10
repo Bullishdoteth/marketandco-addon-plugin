@@ -33,6 +33,48 @@
     return negative ? '-' + formatted : formatted;
   }
 
+  function woocommercePriceHTML(amount) {
+    var cfg = window.mcAddonsFrontend || {};
+    var decimals = typeof cfg.decimals === 'number' ? cfg.decimals : 2;
+    var decSep = cfg.decimalSeparator || '.';
+    var thouSep = cfg.thousandSeparator || ',';
+    var symbol = cfg.currencySymbol || '₦';
+    var position = cfg.currencyPosition || 'left';
+
+    var abs = Math.abs(amount).toFixed(decimals);
+    var parts = abs.split('.');
+    parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, thouSep);
+    var num = parts.join(decSep);
+
+    if (position === 'right' || position === 'right_space') {
+      return num + (position === 'right_space' ? '&nbsp;' : '') + '<span class="woocommerce-Price-currencySymbol">' + symbol + '</span>';
+    }
+    return '<span class="woocommerce-Price-currencySymbol">' + symbol + '</span>' + (position === 'left_space' ? '&nbsp;' : '') + num;
+  }
+
+  var originalPriceHTML = null;
+
+  function getSummaryPriceAmountEl() {
+    var container = qs('.summary .price');
+    if (!container) return null;
+    return container.matches('.woocommerce-Price-amount') ? container : container.querySelector('.woocommerce-Price-amount');
+  }
+
+  function captureOriginalPrice() {
+    var el = getSummaryPriceAmountEl();
+    originalPriceHTML = el ? el.innerHTML : null;
+  }
+
+  function setSummaryPrice(amount) {
+    var el = getSummaryPriceAmountEl();
+    if (el) el.innerHTML = '<bdi>' + woocommercePriceHTML(amount) + '</bdi>';
+  }
+
+  function restoreSummaryPrice() {
+    var el = getSummaryPriceAmountEl();
+    if (el && originalPriceHTML !== null) el.innerHTML = originalPriceHTML;
+  }
+
   function getBasePrice(form, addonsEl) {
     var vInput = form ? form.querySelector('input.variation_id') : null;
     var variationId = vInput ? parseInt(vInput.value || '0', 10) : 0;
@@ -40,6 +82,38 @@
       return parsePrice(form.dataset.mcVariationPrice);
     }
     return parsePrice(addonsEl.dataset.basePrice);
+  }
+
+  function hasKnownBasePrice(form, addonsEl) {
+    var type = addonsEl.dataset.productType || 'simple';
+    if (type !== 'variable') return true;
+    return !!(form && form.dataset.mcVariationPrice);
+  }
+
+  function hasSelectedAddon(addonsEl) {
+    var groups = qsa('.mc-addon-group', addonsEl);
+
+    for (var g = 0; g < groups.length; g += 1) {
+      var group = groups[g];
+      var type = group.getAttribute('data-group-type');
+
+      if (type === 'select') {
+        var select = group.querySelector('select.mc-addon-input');
+        if (select && select.value) return true;
+      } else if (type === 'quantity') {
+        var numbers = qsa('input[type="number"].mc-addon-input', group);
+        for (var n = 0; n < numbers.length; n += 1) {
+          if (parseInt(numbers[n].value || '0', 10) > 0) return true;
+        }
+      } else {
+        var inputs = qsa('.mc-addon-input', group);
+        for (var i = 0; i < inputs.length; i += 1) {
+          if (inputs[i].checked) return true;
+        }
+      }
+    }
+
+    return false;
   }
 
   function getSelectedAddonTotal(addonsEl) {
@@ -90,44 +164,29 @@
   function updateDisplayedPrice(form, addonsEl) {
     var base = getBasePrice(form, addonsEl);
     addonsEl.dataset.currentBasePrice = String(base);
+
+    var totalWrap = qs('.mc-addons__total', addonsEl);
+    var totalEl = qs('[data-mc-total-price]', addonsEl);
+    var showTotal = hasSelectedAddon(addonsEl) && hasKnownBasePrice(form, addonsEl);
+
+    if (!showTotal) {
+      if (totalWrap) totalWrap.hidden = true;
+
+      // Keep the main product price in sync without exposing a premature total.
+      if (form && form.dataset.mcVariationPrice) {
+        setSummaryPrice(base);
+      } else {
+        restoreSummaryPrice();
+      }
+      return;
+    }
+
     var addonTotal = getSelectedAddonTotal(addonsEl);
     var total = Math.max(0, base + addonTotal);
 
-    var totalEl = qs('[data-mc-total-price]', addonsEl);
+    if (totalWrap) totalWrap.hidden = false;
     if (totalEl) totalEl.textContent = formatPrice(total);
-
-    // Update WooCommerce displayed product price where possible.
-    var priceContainer = document.querySelector('.summary .price .woocommerce-Price-amount, .summary .price');
-    if (priceContainer) {
-      var amountEl = priceContainer.matches('.woocommerce-Price-amount') ? priceContainer : priceContainer.querySelector('.woocommerce-Price-amount');
-      if (amountEl) {
-        amountEl.innerHTML = '<bdi>' + formatPrice(total).replace(/(\D*)([\d.,]+)(\D*)/, function (_, pre, num, post) {
-          var symbol = (window.mcAddonsFrontend && mcAddonsFrontend.currencySymbol) || '₦';
-          // Keep symbol markup simple and safe.
-          if (pre.indexOf(symbol) !== -1 || post.indexOf(symbol) !== -1) {
-            return pre + num + post;
-          }
-          return pre + num + post;
-        }) + '</bdi>';
-        // Better: rebuild with WooCommerce-like structure
-        var sym = (window.mcAddonsFrontend && mcAddonsFrontend.currencySymbol) || '₦';
-        var decimals = (window.mcAddonsFrontend && typeof mcAddonsFrontend.decimals === 'number') ? mcAddonsFrontend.decimals : 2;
-        var decSep = (window.mcAddonsFrontend && mcAddonsFrontend.decimalSeparator) || '.';
-        var thouSep = (window.mcAddonsFrontend && mcAddonsFrontend.thousandSeparator) || ',';
-        var abs = Math.abs(total).toFixed(decimals);
-        var parts = abs.split('.');
-        parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, thouSep);
-        var num = parts.join(decSep);
-        var pos = (window.mcAddonsFrontend && mcAddonsFrontend.currencyPosition) || 'left';
-        var htmlNum;
-        if (pos === 'right' || pos === 'right_space') {
-          htmlNum = num + (pos === 'right_space' ? '&nbsp;' : '') + '<span class="woocommerce-Price-currencySymbol">' + sym + '</span>';
-        } else {
-          htmlNum = '<span class="woocommerce-Price-currencySymbol">' + sym + '</span>' + (pos === 'left_space' ? '&nbsp;' : '') + num;
-        }
-        amountEl.innerHTML = '<bdi>' + htmlNum + '</bdi>';
-      }
-    }
+    setSummaryPrice(total);
   }
 
   function clearErrors(addonsEl) {
@@ -173,12 +232,28 @@
     return { valid: valid, firstInvalid: firstInvalid };
   }
 
+  function getRadioInput(e) {
+    var el = e.target;
+    if (!el || !el.closest) return null;
+    return el.closest('input.mc-addon-input[type="radio"]');
+  }
+
+  function resolveRadioInput(e) {
+    var direct = getRadioInput(e);
+    if (direct) return direct;
+    var el = e.target;
+    if (!el || !el.closest) return null;
+    var label = el.closest('label.mc-addon-option__label');
+    return label ? label.querySelector('input.mc-addon-input[type="radio"]') : null;
+  }
+
   function init() {
     var addonsEl = qs('#mc-addons');
     if (!addonsEl) return;
     var form = addonsEl.closest('form.cart');
     if (!form) return;
 
+    captureOriginalPrice();
     updateDisplayedPrice(form, addonsEl);
 
     addonsEl.addEventListener('change', function (e) {
@@ -197,6 +272,34 @@
       if (e.target && e.target.classList.contains('mc-addon-input') && e.target.type === 'number') {
         if (e.target.value !== '' && parseInt(e.target.value, 10) < 0) e.target.value = '0';
         updateDisplayedPrice(form, addonsEl);
+      }
+    });
+
+    // Click-to-toggle behaviour for radios: clicking a selected option clears it.
+    addonsEl.addEventListener('mousedown', function (e) {
+      var radio = resolveRadioInput(e);
+      if (!radio) return;
+      radio.dataset.mcWasChecked = radio.checked ? '1' : '0';
+    });
+
+    addonsEl.addEventListener('click', function (e) {
+      var radio = getRadioInput(e);
+      if (!radio) return;
+
+      var wasChecked = radio.dataset.mcWasChecked === '1';
+      delete radio.dataset.mcWasChecked;
+
+      if (!wasChecked) return;
+
+      e.preventDefault();
+      radio.checked = false;
+      updateDisplayedPrice(form, addonsEl);
+
+      var group = radio.closest('.mc-addon-group');
+      if (group) {
+        group.classList.remove('has-error');
+        var err = group.querySelector('.mc-addon-group__error');
+        if (err) err.textContent = '';
       }
     });
 

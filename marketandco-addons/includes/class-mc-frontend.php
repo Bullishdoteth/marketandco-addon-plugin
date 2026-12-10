@@ -85,7 +85,7 @@ final class MC_Addons_Frontend
             <?php foreach ($addons as $group) : ?>
                 <?php self::render_group($group); ?>
             <?php endforeach; ?>
-            <div class="mc-addons__total" aria-live="polite">
+            <div class="mc-addons__total" aria-live="polite" hidden>
                 <span class="mc-addons__total-label"><?php esc_html_e('Total:', 'marketandco-addons'); ?></span>
                 <span class="mc-addons__total-price" data-mc-total-price><?php echo wp_kses_post(wc_price($base_price)); ?></span>
             </div>
