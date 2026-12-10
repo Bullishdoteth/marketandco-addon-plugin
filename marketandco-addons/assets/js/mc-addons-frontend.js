@@ -280,30 +280,64 @@
     });
 
     // Click-to-toggle behaviour for radios: clicking a selected option clears it.
-    function rememberRadioState(e) {
-      var radio = resolveRadioInput(e);
-      if (!radio) return;
-      radio.dataset.mcWasChecked = radio.checked ? '1' : '0';
+    function clearGroupRadioStates(radio) {
+      var group = radio.closest('.mc-addon-group');
+      if (!group) return;
+      qsa('input[type="radio"].mc-addon-input', group).forEach(function (r) {
+        if (r !== radio) r.__mcWasChecked = false;
+      });
     }
 
-    addonsEl.addEventListener('mousedown', rememberRadioState);
-    addonsEl.addEventListener('pointerdown', rememberRadioState);
+    function rememberRadioState(e) {
+      var radio = resolveRadioInput(e);
+      if (!radio || radio.disabled || radio.type !== 'radio') return;
+      radio.__mcWasChecked = radio.checked === true;
+    }
+
+    addonsEl.addEventListener('pointerdown', rememberRadioState, true);
+    addonsEl.addEventListener('mousedown', rememberRadioState, true);
+    addonsEl.addEventListener('keydown', function (e) {
+      if (e.key === ' ' || e.key === 'Spacebar') rememberRadioState(e);
+    }, true);
 
     addonsEl.addEventListener('click', function (e) {
       var radio = resolveRadioInput(e);
-      if (!radio) return;
+      if (!radio || radio.disabled || radio.type !== 'radio') return;
 
-      var wasChecked = radio.dataset.mcWasChecked === '1';
-      delete radio.dataset.mcWasChecked;
+      if (radio.__mcIgnoreNextLabelClick) {
+        radio.__mcIgnoreNextLabelClick = false;
+        e.preventDefault();
+        e.stopPropagation();
+        if (e.stopImmediatePropagation) e.stopImmediatePropagation();
+        if (radio.checked) radio.checked = false;
+        return;
+      }
 
-      if (!wasChecked) return;
+      var wasChecked = radio.__mcWasChecked === true;
 
-      e.preventDefault();
-      e.stopPropagation();
-      if (e.stopImmediatePropagation) e.stopImmediatePropagation();
-      radio.checked = false;
-      radio.dispatchEvent(new Event('change', { bubbles: true }));
-    });
+      if (wasChecked) {
+        e.preventDefault();
+        e.stopPropagation();
+        if (e.stopImmediatePropagation) e.stopImmediatePropagation();
+        radio.checked = false;
+        radio.__mcWasChecked = false;
+        radio.__mcIgnoreNextLabelClick = true; // swallow paired label-activation click
+        clearGroupRadioStates(radio);
+        radio.dispatchEvent(new Event('change', { bubbles: true }));
+        setTimeout(function () {
+          if (radio.__mcIgnoreNextLabelClick) radio.__mcIgnoreNextLabelClick = false;
+          if (radio.checked) {
+            radio.checked = false;
+            radio.__mcWasChecked = false;
+            radio.dispatchEvent(new Event('change', { bubbles: true }));
+          }
+        }, 0);
+        return;
+      }
+
+      clearGroupRadioStates(radio);
+      radio.__mcWasChecked = true;
+    }, true);
 
     // Variable product support
     if (window.jQuery) {

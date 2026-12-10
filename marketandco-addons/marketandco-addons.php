@@ -19,7 +19,7 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
-define('MC_ADDONS_VERSION', '1.0.0');
+define('MC_ADDONS_VERSION', '1.0.1');
 define('MC_ADDONS_FILE', __FILE__);
 define('MC_ADDONS_PATH', plugin_dir_path(__FILE__));
 define('MC_ADDONS_URL', plugin_dir_url(__FILE__));
