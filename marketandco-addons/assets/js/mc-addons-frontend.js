@@ -244,7 +244,11 @@
     var el = e.target;
     if (!el || !el.closest) return null;
     var label = el.closest('label.mc-addon-option__label');
-    return label ? label.querySelector('input.mc-addon-input[type="radio"]') : null;
+    if (label) {
+      var input = label.querySelector('input.mc-addon-input[type="radio"]');
+      if (input) return input;
+    }
+    return null;
   }
 
   function init() {
@@ -276,14 +280,17 @@
     });
 
     // Click-to-toggle behaviour for radios: clicking a selected option clears it.
-    addonsEl.addEventListener('mousedown', function (e) {
+    function rememberRadioState(e) {
       var radio = resolveRadioInput(e);
       if (!radio) return;
       radio.dataset.mcWasChecked = radio.checked ? '1' : '0';
-    });
+    }
+
+    addonsEl.addEventListener('mousedown', rememberRadioState);
+    addonsEl.addEventListener('pointerdown', rememberRadioState);
 
     addonsEl.addEventListener('click', function (e) {
-      var radio = getRadioInput(e);
+      var radio = resolveRadioInput(e);
       if (!radio) return;
 
       var wasChecked = radio.dataset.mcWasChecked === '1';
@@ -292,15 +299,10 @@
       if (!wasChecked) return;
 
       e.preventDefault();
+      e.stopPropagation();
+      if (e.stopImmediatePropagation) e.stopImmediatePropagation();
       radio.checked = false;
-      updateDisplayedPrice(form, addonsEl);
-
-      var group = radio.closest('.mc-addon-group');
-      if (group) {
-        group.classList.remove('has-error');
-        var err = group.querySelector('.mc-addon-group__error');
-        if (err) err.textContent = '';
-      }
+      radio.dispatchEvent(new Event('change', { bubbles: true }));
     });
 
     // Variable product support
